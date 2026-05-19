@@ -152,6 +152,8 @@ def get_chrome_user_data() -> Optional[Path]:
         Path(f"C:/Users/{username}/AppData/Local/Google/Chrome/User Data"),
         Path(f"C:/Users/{username}/AppData/Local/Google/Chrome Beta/User Data"),
         Path(f"C:/Users/{username}/AppData/Local/Chromium/User Data"),
+        Path(os.path.expanduser("~/Library/Application Support/Google/Chrome")),
+        Path(os.path.expanduser("~/Library/Application Support/Chromium"))
     ]
     for c in candidates:
         if c.exists():

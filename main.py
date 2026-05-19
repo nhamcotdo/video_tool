@@ -3273,6 +3273,8 @@ class App(tk.Tk):
         chrome_paths = [
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium"
         ]
         chrome_exe = next((p for p in chrome_paths if Path(p).exists()), None)
         if not chrome_exe:
