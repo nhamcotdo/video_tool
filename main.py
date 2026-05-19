@@ -6,6 +6,38 @@ import sys
 import threading
 import time
 import tkinter as tk
+
+
+import sys
+if sys.platform == "darwin":
+    class TkButton(tk.Label):
+        def __init__(self, master=None, **kwargs):
+            self.command = kwargs.pop("command", None)
+            kwargs.setdefault("relief", "raised")
+            kwargs.setdefault("bd", 0)
+            kwargs.setdefault("cursor", "hand2")
+            
+            # Label needs slightly more padding to look like a button
+            if "padx" not in kwargs: kwargs["padx"] = 12
+            if "pady" not in kwargs: kwargs["pady"] = 6
+            
+            super().__init__(master, **kwargs)
+            self.bind("<Button-1>", self._on_press)
+            self.bind("<ButtonRelease-1>", self._on_release)
+            
+        def _on_press(self, event):
+            if self.cget("state") != "disabled":
+                # Darken the background slightly on press if possible
+                self.config(relief="sunken")
+            
+        def _on_release(self, event):
+            if self.cget("state") != "disabled":
+                self.config(relief="raised")
+                if self.command:
+                    self.after(10, self.command)
+else:
+    TkButton = tk.Button
+
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Optional
@@ -202,7 +234,7 @@ class App(tk.Tk):
                          highlightthickness=1, highlightbackground=C["border"])
         frame.pack(fill="x", pady=(0, 6))
 
-        self._btn_mode_film = tk.Button(
+        self._btn_mode_film = TkButton(
             frame, text="🎬  Làm phim AI",
             bg=C["tab_act"], fg="white", font=FONT_BOLD,
             relief="flat", padx=14, pady=6, cursor="hand2",
@@ -211,7 +243,7 @@ class App(tk.Tk):
         )
         self._btn_mode_film.pack(side="left", padx=(6, 2), pady=4)
 
-        self._btn_mode_sales = tk.Button(
+        self._btn_mode_sales = TkButton(
             frame, text="🛍  Bán hàng AI",
             bg=C["tab_inact"], fg=C["text2"], font=FONT_BOLD,
             relief="flat", padx=14, pady=6, cursor="hand2",
@@ -258,7 +290,7 @@ class App(tk.Tk):
         tk.Label(frame, text="CHẾ ĐỘ:", bg=C["bg"], fg=C["text2"],
                  font=FONT_BOLD).pack(side="left", padx=(0, 8))
 
-        self.btn_tab_script = tk.Button(
+        self.btn_tab_script = TkButton(
             frame, text="📋  Nhập kịch bản",
             bg=C["tab_act"], fg="white", font=FONT_BOLD,
             relief="flat", padx=14, pady=5, cursor="hand2",
@@ -266,7 +298,7 @@ class App(tk.Tk):
         )
         self.btn_tab_script.pack(side="left", padx=(0, 4))
 
-        self.btn_tab_chatgpt = tk.Button(
+        self.btn_tab_chatgpt = TkButton(
             frame, text="🤖  ChatGPT viết",
             bg=C["tab_inact"], fg=C["text2"], font=FONT_BOLD,
             relief="flat", padx=14, pady=5, cursor="hand2",
@@ -274,7 +306,7 @@ class App(tk.Tk):
         )
         self.btn_tab_chatgpt.pack(side="left", padx=(0, 4))
 
-        self.btn_tab_batch = tk.Button(
+        self.btn_tab_batch = TkButton(
             frame, text="📦  Hàng loạt",
             bg=C["tab_inact"], fg=C["text2"], font=FONT_BOLD,
             relief="flat", padx=14, pady=5, cursor="hand2",
@@ -417,10 +449,10 @@ class App(tk.Tk):
             if p:
                 self.var_char_img.set(p)
 
-        tk.Button(path_row, text="📁", bg=C["accent"], fg="white", font=FONT_BOLD,
+        TkButton(path_row, text="📁", bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=6, cursor="hand2",
                   command=_pick_file).pack(side="left", padx=(4, 1))
-        tk.Button(path_row, text="🗂", bg=C["bg3"], fg=C["text2"], font=FONT_BOLD,
+        TkButton(path_row, text="🗂", bg=C["bg3"], fg=C["text2"], font=FONT_BOLD,
                   relief="flat", padx=6, cursor="hand2",
                   command=_pick_folder).pack(side="left", padx=(1, 0))
 
@@ -476,11 +508,11 @@ class App(tk.Tk):
         # Nút hành động
         btn_row = tk.Frame(right_col, bg=C["bg2"])
         btn_row.pack(fill="x", pady=(4, 0))
-        tk.Button(btn_row, text="💾 Lưu", font=FONT_BOLD,
+        TkButton(btn_row, text="💾 Lưu", font=FONT_BOLD,
                   bg=C["accent"], fg="white", relief="flat", padx=10, pady=2,
                   cursor="hand2", activebackground=C["accent2"],
                   command=_auto_save_desc).pack(side="left")
-        tk.Button(btn_row, text="📖 Mở rộng", font=FONT_BODY,
+        TkButton(btn_row, text="📖 Mở rộng", font=FONT_BODY,
                   bg=C["bg3"], fg=C["text"], relief="flat", padx=8, pady=2,
                   cursor="hand2", activebackground=C["border"],
                   command=lambda: self._open_text_popup(
@@ -925,7 +957,7 @@ class App(tk.Tk):
             result["text"] = txt.get("1.0", "end-1c").strip()
             dlg.destroy()
 
-        tk.Button(btn_row, text="💾 Lưu prompt", bg=C["accent"], fg="white",
+        TkButton(btn_row, text="💾 Lưu prompt", bg=C["accent"], fg="white",
                   font=FONT_BOLD, relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["accent2"], command=_save).pack(side="left")
         def _insert_selected_template():
@@ -939,16 +971,17 @@ class App(tk.Tk):
             txt.delete("1.0", "end")
             txt.insert("1.0", "\n---\n".join(prompts))
 
-        tk.Button(btn_row, text="⚡ Mẫu ảnh đang chọn", bg=C["bg3"], fg=C["text"],
+        TkButton(btn_row, text="⚡ Mẫu ảnh đang chọn", bg=C["bg3"], fg=C["text"],
                   font=FONT_BODY, relief="flat", padx=12, pady=6, cursor="hand2",
                   activebackground=C["border"], command=_insert_selected_template).pack(side="left", padx=(6, 0))
-        tk.Button(btn_row, text="⚡ Mẫu từng ảnh", bg=C["bg3"], fg=C["text"],
+        TkButton(btn_row, text="⚡ Mẫu từng ảnh", bg=C["bg3"], fg=C["text"],
                   font=FONT_BODY, relief="flat", padx=12, pady=6, cursor="hand2",
                   activebackground=C["border"], command=_insert_all_templates).pack(side="left", padx=(6, 0))
-        tk.Button(btn_row, text="✕ Hủy", bg=C["bg3"], fg=C["text"],
+        TkButton(btn_row, text="✕ Hủy", bg=C["bg3"], fg=C["text"],
                   font=FONT_BODY, relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["border"], command=dlg.destroy).pack(side="right")
         dlg.bind("<Control-s>", lambda e: _save())
+        dlg.bind("<Command-s>", lambda e: _save())
         dlg.bind("<Escape>", lambda e: dlg.destroy())
         self.wait_window(dlg)
         return result["text"]
@@ -1498,10 +1531,10 @@ class App(tk.Tk):
 
         btn = tk.Frame(dlg, bg=C["bg"])
         btn.pack(fill="x", padx=14, pady=10)
-        tk.Button(btn, text="✓ Tạo cụm", bg=C["accent"], fg="white", font=FONT_BOLD,
+        TkButton(btn, text="✓ Tạo cụm", bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["accent2"], command=_ok).pack(side="left")
-        tk.Button(btn, text="✕ Hủy", bg=C["bg3"], fg=C["text"], font=FONT_BODY,
+        TkButton(btn, text="✕ Hủy", bg=C["bg3"], fg=C["text"], font=FONT_BODY,
                   relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["border"], command=dlg.destroy).pack(side="right")
         dlg.bind("<Return>", lambda e: _ok())
@@ -2082,10 +2115,10 @@ class App(tk.Tk):
             idx = nb.index(nb.select())
             [_do_find_replace, _do_apply_campaign, _do_replace_all][idx]()
 
-        tk.Button(btn_row, text="✓ Áp dụng", bg=C["accent"], fg="white",
+        TkButton(btn_row, text="✓ Áp dụng", bg=C["accent"], fg="white",
                   font=FONT_BOLD, relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["accent2"], command=_apply_active_tab).pack(side="left")
-        tk.Button(btn_row, text="✕ Hủy", bg=C["bg3"], fg=C["text"],
+        TkButton(btn_row, text="✕ Hủy", bg=C["bg3"], fg=C["text"],
                   font=FONT_BODY, relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["border"], command=dlg.destroy).pack(side="right")
         dlg.bind("<Escape>", lambda e: dlg.destroy())
@@ -2436,7 +2469,7 @@ class App(tk.Tk):
         how_row = tk.Frame(card, bg=C["bg2"])
         how_row.pack(fill="x", padx=10, pady=(0, 4))
 
-        self.btn_open_chrome = tk.Button(
+        self.btn_open_chrome = TkButton(
             how_row,
             text="▶  Mở Chrome Grok",
             command=self._open_grok_chrome,
@@ -2596,15 +2629,15 @@ class App(tk.Tk):
         # Nav row
         nr = tk.Frame(gc, bg=C["bg2"])
         nr.pack(fill="x", padx=8, pady=(0, 4))
-        tk.Button(nr, text="◀ Trước", bg=C["bg3"], fg=C["text"], font=FONT_BODY,
+        TkButton(nr, text="◀ Trước", bg=C["bg3"], fg=C["text"], font=FONT_BODY,
                   relief="flat", padx=10, pady=3, cursor="hand2",
                   activebackground=C["border"],
                   command=self._gallery_prev).pack(side="left")
-        tk.Button(nr, text="▶ Mở", bg=C["accent"], fg="white", font=FONT_BOLD,
+        TkButton(nr, text="▶ Mở", bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=14, pady=3, cursor="hand2",
                   activebackground=C["accent2"],
                   command=self._gallery_open).pack(side="left", padx=(6, 0))
-        tk.Button(nr, text="Sau ▶", bg=C["bg3"], fg=C["text"], font=FONT_BODY,
+        TkButton(nr, text="Sau ▶", bg=C["bg3"], fg=C["text"], font=FONT_BODY,
                   relief="flat", padx=10, pady=3, cursor="hand2",
                   activebackground=C["border"],
                   command=self._gallery_next).pack(side="right")
@@ -2612,11 +2645,11 @@ class App(tk.Tk):
         # Action row
         ar = tk.Frame(gc, bg=C["bg2"])
         ar.pack(fill="x", padx=8, pady=(0, 4))
-        tk.Button(ar, text="🗑 Xóa", bg=C["red"], fg="white", font=FONT_BODY,
+        TkButton(ar, text="🗑 Xóa", bg=C["red"], fg="white", font=FONT_BODY,
                   relief="flat", padx=10, pady=3, cursor="hand2",
                   activebackground="#dc2626",
                   command=self._gallery_delete).pack(side="left")
-        tk.Button(ar, text="🔗 Ghép tất cả", bg=C["green"], fg="white",
+        TkButton(ar, text="🔗 Ghép tất cả", bg=C["green"], fg="white",
                   font=FONT_BOLD, relief="flat", padx=14, pady=3, cursor="hand2",
                   activebackground="#059669",
                   command=self._gallery_reassemble).pack(side="right")
@@ -2703,17 +2736,17 @@ class App(tk.Tk):
 
         btn_row = tk.Frame(gc, bg=C["bg2"])
         btn_row.pack(fill="x", padx=8, pady=(0, 8))
-        tk.Button(btn_row, text="▶  Mở video",
+        TkButton(btn_row, text="▶  Mở video",
                   bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=12, pady=4, cursor="hand2",
                   activebackground=C["accent2"],
                   command=self._sales_results_open).pack(side="left")
-        tk.Button(btn_row, text="📁  Mở thư mục",
+        TkButton(btn_row, text="📁  Mở thư mục",
                   bg=C["bg3"], fg=C["text"], font=FONT_BODY,
                   relief="flat", padx=10, pady=4, cursor="hand2",
                   activebackground=C["border"],
                   command=self._sales_results_open_folder).pack(side="left", padx=(6, 0))
-        tk.Button(btn_row, text="🔄 Refresh",
+        TkButton(btn_row, text="🔄 Refresh",
                   bg=C["bg3"], fg=C["text2"], font=FONT_BODY,
                   relief="flat", padx=10, pady=4, cursor="hand2",
                   activebackground=C["border"],
@@ -2795,7 +2828,7 @@ class App(tk.Tk):
         brow = tk.Frame(inner, bg=C["bg3"])
         brow.pack(fill="x")
 
-        self.btn_start = tk.Button(
+        self.btn_start = TkButton(
             brow, text="▶  BẮT ĐẦU",
             bg=C["accent"], fg="white", font=("Segoe UI", 11, "bold"),
             relief="flat", padx=26, pady=8, cursor="hand2",
@@ -2804,7 +2837,7 @@ class App(tk.Tk):
         )
         self.btn_start.pack(side="left")
 
-        self.btn_stop = tk.Button(
+        self.btn_stop = TkButton(
             brow, text="■  DỪNG",
             bg=C["red"], fg="white", font=("Segoe UI", 11, "bold"),
             relief="flat", padx=18, pady=8, cursor="hand2",
@@ -2813,7 +2846,7 @@ class App(tk.Tk):
         )
         self.btn_stop.pack(side="left", padx=(8, 0))
 
-        self.btn_open = tk.Button(
+        self.btn_open = TkButton(
             brow, text="📁  Mở video",
             bg=C["bg2"], fg=C["text"], font=FONT_BODY,
             relief="flat", padx=14, pady=8, cursor="hand2",
@@ -2821,7 +2854,7 @@ class App(tk.Tk):
         )
         self.btn_open.pack(side="right")
 
-        tk.Button(
+        TkButton(
             brow, text="📝  File Editor",
             bg=C["bg2"], fg=C["text2"], font=FONT_BODY,
             relief="flat", padx=10, pady=8, cursor="hand2",
@@ -2913,7 +2946,7 @@ class App(tk.Tk):
                 content.pack(fill="x")
                 toggle_btn.config(text="▼  🔗 Kết nối Grok  (bấm để thu gọn)")
 
-        toggle_btn = tk.Button(
+        toggle_btn = TkButton(
             hdr, text="▶  🔗 Kết nối Grok  (bấm để mở rộng)",
             bg=C["bg2"], fg=C["accent3"], font=FONT_BOLD,
             relief="flat", anchor="w", padx=10, pady=6,
@@ -2961,7 +2994,7 @@ class App(tk.Tk):
 
         how_row = tk.Frame(content, bg=C["bg2"])
         how_row.pack(fill="x", padx=10, pady=(0, 4))
-        self.btn_open_chrome = tk.Button(
+        self.btn_open_chrome = TkButton(
             how_row, text="▶  Mở Chrome Grok",
             command=self._open_grok_chrome,
             bg=C["accent"], fg="white", font=FONT_BOLD,
@@ -3099,13 +3132,14 @@ class App(tk.Tk):
             def _save():
                 set_fn(txt.get("1.0", "end-1c"))
                 pop.destroy()
-            tk.Button(btn_row, text="💾 Lưu & Đóng", bg=C["accent"], fg="white",
+            TkButton(btn_row, text="💾 Lưu & Đóng", bg=C["accent"], fg="white",
                       font=FONT_BOLD, relief="flat", padx=18, pady=6, cursor="hand2",
                       activebackground=C["accent2"], command=_save).pack(side="left")
             tk.Label(btn_row, text="Ctrl+S để lưu nhanh", bg=C["bg"],
                      fg=C["text2"], font=("Segoe UI", 7)).pack(side="left", padx=8)
             pop.bind("<Control-s>", lambda e: _save())
-        tk.Button(btn_row, text="✕ Đóng", bg=C["bg3"], fg=C["text"],
+            pop.bind("<Command-s>", lambda e: _save())
+        TkButton(btn_row, text="✕ Đóng", bg=C["bg3"], fg=C["text"],
                   font=FONT_BODY, relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["border"], command=pop.destroy).pack(side="right")
         pop.bind("<Escape>", lambda e: pop.destroy())
@@ -3134,7 +3168,7 @@ class App(tk.Tk):
             p = filedialog.askdirectory() if folder else filedialog.askopenfilename(filetypes=filetypes)
             if p:
                 var.set(p)
-        tk.Button(row, text="...", bg=C["accent"], fg="white", font=FONT_BOLD,
+        TkButton(row, text="...", bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=6, cursor="hand2", command=browse).pack(side="left", padx=(4, 0))
         if hint:
             tk.Label(parent, text=f"  ℹ {hint}", bg=C["bg2"], fg=C["text2"],
@@ -3149,7 +3183,7 @@ class App(tk.Tk):
                    highlightthickness=1, highlightbackground=C["border"]).pack(side="left", padx=(4, 16))
 
     def _small_btn(self, parent, text: str, cmd) -> tk.Button:
-        return tk.Button(parent, text=text, bg=C["bg3"], fg=C["text2"],
+        return TkButton(parent, text=text, bg=C["bg3"], fg=C["text2"],
                          font=("Segoe UI", 8), relief="flat", padx=8, pady=2,
                          cursor="hand2", command=cmd, activebackground=C["border"])
 
@@ -3609,17 +3643,17 @@ class App(tk.Tk):
             )
             dlg.after(3000, lambda: status_lbl.config(text=""))
 
-        tk.Button(btn_row, text="💾  Lưu",
+        TkButton(btn_row, text="💾  Lưu",
                   bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=14, pady=6, cursor="hand2",
                   activebackground=C["accent2"], activeforeground="white",
                   command=_save).pack(side="left")
-        tk.Button(btn_row, text="↺  Reset tab này",
+        TkButton(btn_row, text="↺  Reset tab này",
                   bg=C["bg3"], fg=C["text2"], font=FONT_BODY,
                   relief="flat", padx=10, pady=6, cursor="hand2",
                   activebackground=C["border"],
                   command=_reset_tab).pack(side="left", padx=(6, 0))
-        tk.Button(btn_row, text="Đóng",
+        TkButton(btn_row, text="Đóng",
                   bg=C["bg3"], fg=C["text2"], font=FONT_BODY,
                   relief="flat", padx=10, pady=6, cursor="hand2",
                   activebackground=C["border"],
@@ -3908,18 +3942,18 @@ class App(tk.Tk):
         # Button row
         btn_row = tk.Frame(dlg, bg=C["bg"])
         btn_row.pack(fill="x", padx=10, pady=(0, 8))
-        tk.Button(btn_row, text="💾  Lưu",
+        TkButton(btn_row, text="💾  Lưu",
                   bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=14, pady=5, cursor="hand2",
                   activebackground=C["accent2"], activeforeground="white",
                   command=_save_file).pack(side="left")
-        tk.Button(btn_row, text="↺  Reload file",
+        TkButton(btn_row, text="↺  Reload file",
                   bg=C["bg3"], fg=C["text2"], font=FONT_BODY,
                   relief="flat", padx=10, pady=5, cursor="hand2",
                   activebackground=C["border"],
                   command=lambda: _load_file(_current_path[0]) if _current_path[0] else None,
                   ).pack(side="left", padx=(6, 0))
-        tk.Button(btn_row, text="Đóng",
+        TkButton(btn_row, text="Đóng",
                   bg=C["bg3"], fg=C["text2"], font=FONT_BODY,
                   relief="flat", padx=10, pady=5, cursor="hand2",
                   activebackground=C["border"],
@@ -3931,6 +3965,7 @@ class App(tk.Tk):
 
         # Keyboard shortcut Ctrl+S
         dlg.bind("<Control-s>", lambda e: _save_file())
+        dlg.bind("<Command-s>", lambda e: _save_file())
 
     # ── Gallery methods ───────────────────────────────────────────────────
 
@@ -4365,17 +4400,17 @@ class App(tk.Tk):
             self._batch_refresh_tree()
             dlg.destroy()
 
-        tk.Button(btn_row, text=f"📄  1 file  (dùng cho tất cả {n_scenes} cảnh)",
+        TkButton(btn_row, text=f"📄  1 file  (dùng cho tất cả {n_scenes} cảnh)",
                   bg=C["accent"], fg="white", font=FONT_BOLD,
                   relief="flat", padx=12, pady=6, cursor="hand2",
                   activebackground=C["accent2"],
                   command=_pick_file).pack(side="left")
-        tk.Button(btn_row, text=f"📁  Thư mục  ({n_scenes} ảnh riêng)",
+        TkButton(btn_row, text=f"📁  Thư mục  ({n_scenes} ảnh riêng)",
                   bg=C["bg3"], fg=C["text2"], font=FONT_BOLD,
                   relief="flat", padx=12, pady=6, cursor="hand2",
                   activebackground=C["border"],
                   command=_pick_folder).pack(side="left", padx=(8, 0))
-        tk.Button(btn_row, text="✕  Xóa ảnh",
+        TkButton(btn_row, text="✕  Xóa ảnh",
                   bg=C["bg3"], fg=C["text2"], font=FONT_BODY,
                   relief="flat", padx=10, pady=6, cursor="hand2",
                   activebackground=C["border"],
