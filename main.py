@@ -35,6 +35,18 @@ if sys.platform == "darwin":
                 self.config(relief="raised")
                 if self.command:
                     self.after(10, self.command)
+
+        def config(self, cnf=None, **kwargs):
+            if isinstance(cnf, dict):
+                kwargs.update(cnf)
+                cnf = None
+            if "command" in kwargs:
+                self.command = kwargs.pop("command")
+            if cnf is not None:
+                return super().config(cnf, **kwargs)
+            return super().config(**kwargs)
+
+        configure = config
 else:
     TkButton = tk.Button
 
@@ -51,24 +63,24 @@ from services.sales_prompt import (
     sales_preset_names,
 )
 
-# ── Màu sắc ──────────────────────────────────────────────────────────────────
+# ── Màu sắc (macOS / Cupertino Style - Dark Mode) ────────────────────────────
 C = {
-    "bg":       "#0d0d1a",
-    "bg2":      "#161628",
-    "bg3":      "#1e1e38",
-    "card":     "#12122a",
-    "accent":   "#6d28d9",
-    "accent2":  "#8b5cf6",
-    "accent3":  "#a78bfa",
-    "green":    "#10b981",
-    "yellow":   "#f59e0b",
-    "red":      "#ef4444",
-    "text":     "#e2e8f0",
-    "text2":    "#94a3b8",
-    "border":   "#2d2d55",
-    "inputbg":  "#1a1a35",
-    "tab_act":  "#6d28d9",
-    "tab_inact":"#1e1e38",
+    "bg":       "#1E1E1E",
+    "bg2":      "#252526",
+    "bg3":      "#323232",
+    "card":     "#2D2D2D",
+    "accent":   "#0A84FF",
+    "accent2":  "#007AFF",
+    "accent3":  "#98989D",
+    "green":    "#32D74B",
+    "yellow":   "#FFD60A",
+    "red":      "#FF453A",
+    "text":     "#FFFFFF",
+    "text2":    "#D1D1D6",
+    "border":   "#3E3E42",
+    "inputbg":  "#1E1E1E",
+    "tab_act":  "#0A84FF",
+    "tab_inact":"#252526",
 }
 
 LOG_TAGS = {
@@ -76,14 +88,14 @@ LOG_TAGS = {
     "SUCCESS": C["green"],
     "WARNING": C["yellow"],
     "ERROR":   C["red"],
-    "STEP":    C["accent3"],
+    "STEP":    C["accent2"],
 }
 
-FONT_MONO  = ("Consolas", 9)
-FONT_BODY  = ("Segoe UI", 9)
-FONT_BOLD  = ("Segoe UI", 9, "bold")
-FONT_TITLE = ("Segoe UI", 14, "bold")
-FONT_H2    = ("Segoe UI", 10, "bold")
+FONT_MONO  = ("Menlo", 12)
+FONT_BODY  = ("Helvetica Neue", 12)
+FONT_BOLD  = ("Helvetica Neue", 12, "bold")
+FONT_TITLE = ("Helvetica Neue", 16, "bold")
+FONT_H2    = ("Helvetica Neue", 13, "bold")
 IMAGE_FILETYPES = [("Images", "*.png *.jpg *.jpeg *.webp *.bmp")]
 
 
@@ -146,6 +158,8 @@ class App(tk.Tk):
     def _build_ui(self):
         self._build_header()
 
+        self._build_bottom()
+
         body = tk.Frame(self, bg=C["bg"])
         body.pack(fill="both", expand=True, padx=14, pady=(6, 6))
         body.columnconfigure(0, weight=5)
@@ -159,8 +173,6 @@ class App(tk.Tk):
         right = tk.Frame(body, bg=C["bg"])
         right.grid(row=0, column=1, sticky="nsew")
         self._build_right(right)
-
-        self._build_bottom()
 
     # ── Header ───────────────────────────────────────────────────────────
 
@@ -196,10 +208,24 @@ class App(tk.Tk):
         inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
 
         def _scroll(event):
-            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+            widget = canvas.winfo_containing(event.x_root, event.y_root)
+            if not widget:
+                return
+            
+            # Chỉ cuộn nếu con trỏ đang ở bên trong cột trái (canvas)
+            if not str(widget).startswith(str(canvas)):
+                return
+                
+            # Không cuộn canvas nếu đang trỏ vào các widget có thanh cuộn riêng
+            if isinstance(widget, (tk.Text, ttk.Treeview)):
+                return
 
-        canvas.bind("<Enter>", lambda e: canvas.bind_all("<MouseWheel>", _scroll))
-        canvas.bind("<Leave>", lambda e: canvas.unbind_all("<MouseWheel>"))
+            if sys.platform == "darwin":
+                canvas.yview_scroll(int(-1 * event.delta), "units")
+            else:
+                canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+        canvas.bind_all("<MouseWheel>", _scroll)
 
         # ── Mode tabs: Làm phim AI | Bán hàng AI ──
         self._build_main_mode_tabs(inner)
@@ -2799,7 +2825,7 @@ class App(tk.Tk):
 
     def _build_bottom(self):
         bot = tk.Frame(self, bg=C["bg3"])
-        bot.pack(fill="x")
+        bot.pack(side="bottom", fill="x")
         tk.Frame(bot, bg=C["border"], height=1).pack(fill="x")
 
         inner = tk.Frame(bot, bg=C["bg3"])

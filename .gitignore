@@ -63,3 +63,4 @@ assets/characters/*
 .DS_Store
 Thumbs.db
 desktop.ini
+test_data/test_script.txt
