@@ -9,46 +9,94 @@ import tkinter as tk
 
 
 import sys
-if sys.platform == "darwin":
-    class TkButton(tk.Label):
-        def __init__(self, master=None, **kwargs):
-            self.command = kwargs.pop("command", None)
-            kwargs.setdefault("relief", "raised")
-            kwargs.setdefault("bd", 0)
-            kwargs.setdefault("cursor", "hand2")
-            
-            # Label needs slightly more padding to look like a button
-            if "padx" not in kwargs: kwargs["padx"] = 12
-            if "pady" not in kwargs: kwargs["pady"] = 6
-            
-            super().__init__(master, **kwargs)
-            self.bind("<Button-1>", self._on_press)
-            self.bind("<ButtonRelease-1>", self._on_release)
-            
-        def _on_press(self, event):
-            if self.cget("state") != "disabled":
-                # Darken the background slightly on press if possible
-                self.config(relief="sunken")
-            
-        def _on_release(self, event):
-            if self.cget("state") != "disabled":
-                self.config(relief="raised")
-                if self.command:
-                    self.after(10, self.command)
 
-        def config(self, cnf=None, **kwargs):
-            if isinstance(cnf, dict):
-                kwargs.update(cnf)
-                cnf = None
-            if "command" in kwargs:
-                self.command = kwargs.pop("command")
-            if cnf is not None:
-                return super().config(cnf, **kwargs)
-            return super().config(**kwargs)
+class TkButton(tk.Label):
+    def __init__(self, master=None, **kwargs):
+        self.command = kwargs.pop("command", None)
+        self.activebg = kwargs.pop("activebackground", None)
+        self.activefg = kwargs.pop("activeforeground", None)
+        
+        self.orig_bg = kwargs.get("bg", None)
+        self.orig_fg = kwargs.get("fg", None)
+        
+        kwargs.setdefault("relief", "flat")
+        kwargs.setdefault("bd", 0)
+        kwargs.setdefault("cursor", "hand2")
+        
+        if "padx" not in kwargs: kwargs["padx"] = 12
+        if "pady" not in kwargs: kwargs["pady"] = 6
+        
+        super().__init__(master, **kwargs)
+        self.bind("<Button-1>", self._on_press)
+        self.bind("<ButtonRelease-1>", self._on_release)
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        
+    def _on_press(self, event):
+        if self.cget("state") != "disabled":
+            self.config(relief="sunken")
+        
+    def _on_release(self, event):
+        if self.cget("state") != "disabled":
+            self.config(relief="flat")
+            if self.command:
+                self.after(10, self.command)
 
-        configure = config
-else:
-    TkButton = tk.Button
+    def _on_enter(self, event):
+        if self.cget("state") != "disabled":
+            self.orig_bg = self.cget("bg")
+            self.orig_fg = self.cget("fg")
+            
+            if self.activebg:
+                super().config(bg=self.activebg)
+            else:
+                bg = self.cget("bg")
+                if bg.startswith("#") and len(bg) == 7:
+                    r = min(255, int(bg[1:3], 16) + 20)
+                    g = min(255, int(bg[3:5], 16) + 20)
+                    b = min(255, int(bg[5:7], 16) + 20)
+                    super().config(bg=f"#{r:02X}{g:02X}{b:02X}")
+            if self.activefg:
+                super().config(fg=self.activefg)
+                
+    def _on_leave(self, event):
+        if self.cget("state") != "disabled":
+            if hasattr(self, "orig_bg") and self.orig_bg:
+                super().config(bg=self.orig_bg)
+            if hasattr(self, "orig_fg") and self.orig_fg:
+                super().config(fg=self.orig_fg)
+
+    def config(self, cnf=None, **kwargs):
+        if isinstance(cnf, dict):
+            kwargs.update(cnf)
+            cnf = None
+        if "command" in kwargs:
+            self.command = kwargs.pop("command")
+        if "activebackground" in kwargs:
+            self.activebg = kwargs.pop("activebackground")
+        if "activeforeground" in kwargs:
+            self.activefg = kwargs.pop("activeforeground")
+            
+        if "state" in kwargs:
+            state = kwargs["state"]
+            if state == "disabled":
+                if not hasattr(self, "orig_bg") or not self.orig_bg:
+                    self.orig_bg = self.cget("bg")
+                if not hasattr(self, "orig_fg") or not self.orig_fg:
+                    self.orig_fg = self.cget("fg")
+                kwargs["fg"] = C["accent3"]
+                kwargs["bg"] = C["bg2"]
+            elif state == "normal":
+                if hasattr(self, "orig_bg") and self.orig_bg:
+                    kwargs["bg"] = self.orig_bg
+                if hasattr(self, "orig_fg") and self.orig_fg:
+                    kwargs["fg"] = self.orig_fg
+                    
+        if cnf is not None:
+            return super().config(cnf, **kwargs)
+        return super().config(**kwargs)
+
+    configure = config
 
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -63,24 +111,24 @@ from services.sales_prompt import (
     sales_preset_names,
 )
 
-# ── Màu sắc (macOS / Cupertino Style - Dark Mode) ────────────────────────────
+# ── Màu sắc (Modern Obsidian Dark Mode) ────────────────────────────
 C = {
-    "bg":       "#1E1E1E",
-    "bg2":      "#252526",
-    "bg3":      "#323232",
-    "card":     "#2D2D2D",
-    "accent":   "#0A84FF",
-    "accent2":  "#007AFF",
-    "accent3":  "#98989D",
-    "green":    "#32D74B",
-    "yellow":   "#FFD60A",
-    "red":      "#FF453A",
-    "text":     "#FFFFFF",
-    "text2":    "#D1D1D6",
-    "border":   "#3E3E42",
-    "inputbg":  "#1E1E1E",
-    "tab_act":  "#0A84FF",
-    "tab_inact":"#252526",
+    "bg":       "#0B0F19", # Obsidian dark background
+    "bg2":      "#161B26", # Slate gray card background
+    "bg3":      "#1F2937", # Deep slate gray header/footer background
+    "card":     "#1E293B", # Deep dark gray accent card
+    "accent":   "#3B82F6", # Bright Cobalt Blue
+    "accent2":  "#1D4ED8", # Deeper Cobalt Blue for clicks
+    "accent3":  "#93C5FD", # Light blue accent text
+    "green":    "#10B981", # Emerald green
+    "yellow":   "#F59E0B", # Amber yellow
+    "red":      "#EF4444", # Rose red
+    "text":     "#F8FAFC", # Slate off-white
+    "text2":    "#94A3B8", # Slate gray
+    "border":   "#334155", # Dark slate border
+    "inputbg":  "#0F172A", # Deep input background
+    "tab_act":  "#3B82F6", # Cobalt active tabs
+    "tab_inact":"#1E293B", # Slate inactive tabs
 }
 
 LOG_TAGS = {
@@ -91,11 +139,12 @@ LOG_TAGS = {
     "STEP":    C["accent2"],
 }
 
-FONT_MONO  = ("Menlo", 12)
-FONT_BODY  = ("Helvetica Neue", 12)
-FONT_BOLD  = ("Helvetica Neue", 12, "bold")
-FONT_TITLE = ("Helvetica Neue", 16, "bold")
-FONT_H2    = ("Helvetica Neue", 13, "bold")
+FONT_FAMILY = "Helvetica Neue" if sys.platform == "darwin" else "Segoe UI"
+FONT_MONO   = ("Menlo", 11) if sys.platform == "darwin" else ("Consolas", 11)
+FONT_BODY   = (FONT_FAMILY, 12)
+FONT_BOLD   = (FONT_FAMILY, 12, "bold")
+FONT_TITLE  = (FONT_FAMILY, 18, "bold")
+FONT_H2     = (FONT_FAMILY, 13, "bold")
 IMAGE_FILETYPES = [("Images", "*.png *.jpg *.jpeg *.webp *.bmp")]
 
 
@@ -3224,7 +3273,7 @@ class App(tk.Tk):
             from PIL import Image, ImageTk
             img = Image.open(str(p)).convert("RGBA")
             img.thumbnail(size, Image.LANCZOS)
-            bg = Image.new("RGBA", size, (10, 10, 26, 255))
+            bg = Image.new("RGBA", size, (22, 27, 38, 255))
             bg.alpha_composite(img, ((size[0] - img.width) // 2,
                                      (size[1] - img.height) // 2))
             return ImageTk.PhotoImage(bg.convert("RGB"))
@@ -3998,7 +4047,7 @@ class App(tk.Tk):
     def _gallery_thumb_placeholder(self):
         try:
             from PIL import Image, ImageDraw, ImageTk
-            img = Image.new("RGB", (320, 176), (10, 10, 26))
+            img = Image.new("RGB", (320, 176), (22, 27, 38))
             d = ImageDraw.Draw(img)
             d.rectangle([140, 68, 180, 108], fill=(40, 40, 80))
             d.polygon([(152, 72), (152, 104), (176, 88)], fill=(100, 100, 200))
@@ -4036,7 +4085,7 @@ class App(tk.Tk):
             from PIL import Image, ImageTk
             img = Image.fromarray(frame) if frame is not None else Image.new("RGB", (W, H), (20, 20, 50))
             img.thumbnail((W, H), Image.LANCZOS)
-            bg = Image.new("RGB", (W, H), (10, 10, 26))
+            bg = Image.new("RGB", (W, H), (22, 27, 38))
             bg.paste(img, ((W - img.width) // 2, (H - img.height) // 2))
             return ImageTk.PhotoImage(bg)
         except Exception:
@@ -4182,7 +4231,7 @@ class App(tk.Tk):
                 from PIL import Image, ImageTk
                 img = Image.open(str(p))
                 img.thumbnail((80, 80), Image.LANCZOS)
-                bg = Image.new("RGB", (80, 80), (10, 10, 26))
+                bg = Image.new("RGB", (80, 80), (22, 27, 38))
                 bg.paste(img, ((80 - img.width) // 2, (80 - img.height) // 2))
                 tk_img = ImageTk.PhotoImage(bg)
                 self.after(0, lambda: self._show_char_preview(tk_img))
