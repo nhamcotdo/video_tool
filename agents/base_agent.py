@@ -745,15 +745,31 @@ class BaseAgent:
         try:
             title = (await self._page.title()).lower()
             text  = (await self._page.inner_text("body"))[:600].lower()
-            return any(kw in title for kw in ["just a moment", "verifying", "checking"]) \
-                or any(kw in text for kw in [
-                    "xác minh bạn là người",
-                    "verify you are human",
-                    "checking if the site",
-                    "enable javascript and cookies",
-                    "cloudflare",
-                ])
-        except Exception:
+            
+            # Use highly specific phrases to avoid false positives on common words like "checking" or "verifying"
+            matched_title_kw = next((kw for kw in [
+                "just a moment", 
+                "checking your browser", 
+                "verifying you are human",
+                "attention required"
+            ] if kw in title), None)
+            
+            # Use highly specific strings unique to Cloudflare challenge pages
+            matched_text_kw = next((kw for kw in [
+                "xác minh bạn là người",
+                "verify you are human",
+                "checking if the site connection is secure",
+                "enable javascript and cookies to continue",
+                "cloudflare ray id",
+                "ray id:"
+            ] if kw in text), None)
+            
+            if matched_title_kw or matched_text_kw:
+                self.logger.info(f"[Debug CF] Triggered! Title matched: {matched_title_kw} (Title: '{title}'), Text matched: {matched_text_kw} (Text snippet: '{text[:200]}...')")
+                return True
+            return False
+        except Exception as e:
+            self.logger.warning(f"[Debug CF] Error in detection: {e}")
             return False
 
     async def wait_cloudflare_pass(self, timeout: int = 180) -> bool:

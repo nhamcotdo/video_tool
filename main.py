@@ -10,6 +10,15 @@ import tkinter as tk
 
 import sys
 
+def open_file(path):
+    path = str(path)
+    if sys.platform == "win32":
+        os.startfile(path)
+    elif sys.platform == "darwin":
+        subprocess.call(["open", path])
+    else:
+        subprocess.call(["xdg-open", path])
+
 class TkButton(tk.Label):
     def __init__(self, master=None, **kwargs):
         self.command = kwargs.pop("command", None)
@@ -239,12 +248,16 @@ class App(tk.Tk):
     # ── Left panel ───────────────────────────────────────────────────────
 
     def _build_left(self, parent):
-        vsb = tk.Scrollbar(parent, orient="vertical")
-        vsb.pack(side="right", fill="y")
+        # Auto-hide scrollbar
+        vsb = tk.Scrollbar(parent, orient="vertical", bg=C["bg3"])
         canvas = tk.Canvas(parent, bg=C["bg"], highlightthickness=0,
                            yscrollcommand=vsb.set)
         canvas.pack(side="left", fill="both", expand=True)
         vsb.configure(command=canvas.yview)
+        def _vsb_enter(e): vsb.pack(side="right", fill="y")
+        def _vsb_leave(e): vsb.pack_forget()
+        parent.bind("<Enter>", _vsb_enter)
+        parent.bind("<Leave>", _vsb_leave)
 
         inner = tk.Frame(canvas, bg=C["bg"])
         win_id = canvas.create_window((0, 0), window=inner, anchor="nw")
@@ -412,8 +425,11 @@ class App(tk.Tk):
         )
         self.script_text.pack(side="left", fill="both", expand=True)
         ta_vsb = tk.Scrollbar(ta_frame, command=self.script_text.yview, bg=C["bg3"])
-        ta_vsb.pack(side="right", fill="y")
         self.script_text.configure(yscrollcommand=ta_vsb.set)
+        def _ta_enter(e): ta_vsb.pack(side="right", fill="y")
+        def _ta_leave(e): ta_vsb.pack_forget()
+        ta_frame.bind("<Enter>", _ta_enter)
+        ta_frame.bind("<Leave>", _ta_leave)
 
         # Placeholder
         placeholder = (
@@ -627,8 +643,11 @@ class App(tk.Tk):
         )
         self._sales_prompt_txt.pack(side="left", fill="x", expand=True)
         p_sb = tk.Scrollbar(p_frame, command=self._sales_prompt_txt.yview, bg=C["bg3"])
-        p_sb.pack(side="right", fill="y")
         self._sales_prompt_txt.configure(yscrollcommand=p_sb.set)
+        def _psb_enter(e): p_sb.pack(side="right", fill="y")
+        def _psb_leave(e): p_sb.pack_forget()
+        p_frame.bind("<Enter>", _psb_enter)
+        p_frame.bind("<Leave>", _psb_leave)
 
         p_btn_row = tk.Frame(prompt_card, bg=C["bg2"])
         p_btn_row.pack(fill="x", padx=8, pady=(2, 6))
@@ -710,8 +729,11 @@ class App(tk.Tk):
         self.sales_tree.pack(side="left", fill="both", expand=True)
 
         tv_vsb = ttk.Scrollbar(tv_wrap, orient="vertical", command=self.sales_tree.yview)
-        tv_vsb.pack(side="right", fill="y")
         self.sales_tree.configure(yscrollcommand=tv_vsb.set)
+        def _tvsb_enter(e): tv_vsb.pack(side="right", fill="y")
+        def _tvsb_leave(e): tv_vsb.pack_forget()
+        tv_wrap.bind("<Enter>", _tvsb_enter)
+        tv_wrap.bind("<Leave>", _tvsb_leave)
         self.sales_tree.tag_configure("done",    foreground=C["green"])
         self.sales_tree.tag_configure("failed",  foreground=C["red"])
         self.sales_tree.tag_configure("running", foreground=C["yellow"])
@@ -1011,7 +1033,6 @@ class App(tk.Tk):
         tk.Label(txt_frame, text="Prompt cho Grok", bg=C["bg"], fg=C["text2"],
                  font=FONT_BOLD).pack(anchor="w")
         sb = tk.Scrollbar(txt_frame, bg=C["bg3"])
-        sb.pack(side="right", fill="y", pady=(20, 0))
         txt = tk.Text(
             txt_frame, bg=C["inputbg"], fg=C["text"], font=FONT_MONO,
             wrap="word", relief="flat", insertbackground=C["text"],
@@ -1021,6 +1042,10 @@ class App(tk.Tk):
         )
         txt.pack(side="left", fill="both", expand=True, pady=(2, 0))
         sb.configure(command=txt.yview)
+        def _dsb_enter(e): sb.pack(side="right", fill="y", pady=(20, 0))
+        def _dsb_leave(e): sb.pack_forget()
+        txt_frame.bind("<Enter>", _dsb_enter)
+        txt_frame.bind("<Leave>", _dsb_leave)
         if initial:
             txt.insert("1.0", initial)
         txt.focus_set()
@@ -1256,13 +1281,16 @@ class App(tk.Tk):
         lb_wrap = tk.Frame(left, bg=C["bg"])
         lb_wrap.pack(fill="both", expand=True)
         vsb = tk.Scrollbar(lb_wrap, bg=C["bg3"])
-        vsb.pack(side="right", fill="y")
         lb = tk.Listbox(lb_wrap, width=34, height=16, bg=C["inputbg"], fg=C["text"], font=("Segoe UI", 8),
                         selectmode="extended",
                         relief="flat", selectbackground=C["accent"],
                         yscrollcommand=vsb.set, activestyle="none")
         lb.pack(side="left", fill="both", expand=True)
         vsb.configure(command=lb.yview)
+        def _lsb_enter(e): vsb.pack(side="right", fill="y")
+        def _lsb_leave(e): vsb.pack_forget()
+        lb_wrap.bind("<Enter>", _lsb_enter)
+        lb_wrap.bind("<Leave>", _lsb_leave)
 
         # Cột phải: preview sản phẩm + prompt
         right = tk.Frame(body, bg=C["bg"])
@@ -1831,7 +1859,7 @@ class App(tk.Tk):
                     w.writerow(r)
             self._log("SUCCESS", f"📝 Đã xuất mẫu CSV: {Path(path).name}")
             if messagebox.askyesno("Mở file?", "Mở file mẫu CSV để xem cấu trúc cột?"):
-                os.startfile(path)
+                open_file(path)
         except Exception as e:
             messagebox.showerror("Lỗi", f"Không xuất được:\n{e}")
 
@@ -2638,8 +2666,11 @@ class App(tk.Tk):
         )
         self.cookie_text.pack(side="left", fill="both", expand=True)
         ck_sb = tk.Scrollbar(ta_frame, command=self.cookie_text.yview, bg=C["bg3"])
-        ck_sb.pack(side="right", fill="y")
         self.cookie_text.configure(yscrollcommand=ck_sb.set)
+        def _cksb_enter(e): ck_sb.pack(side="right", fill="y")
+        def _cksb_leave(e): ck_sb.pack_forget()
+        ta_frame.bind("<Enter>", _cksb_enter)
+        ta_frame.bind("<Leave>", _cksb_leave)
 
         ck_btn_row = tk.Frame(card, bg=C["bg2"])
         ck_btn_row.pack(fill="x", padx=10, pady=(2, 8))
@@ -2745,7 +2776,6 @@ class App(tk.Tk):
         log_card.pack(fill="both", expand=True)
 
         sb = tk.Scrollbar(log_card, bg=C["bg3"])
-        sb.pack(side="right", fill="y")
         self.log_text = tk.Text(
             log_card, bg=C["bg3"], fg=C["text"],
             font=FONT_MONO, wrap="word", relief="flat",
@@ -2756,6 +2786,11 @@ class App(tk.Tk):
         )
         self.log_text.pack(fill="both", expand=True, padx=4)
         sb.configure(command=self.log_text.yview)
+        # Auto-hide scrollbar: show on hover, hide on leave
+        def _sb_enter(e): sb.pack(side="right", fill="y", before=self.log_text)
+        def _sb_leave(e): sb.pack_forget()
+        log_card.bind("<Enter>", _sb_enter)
+        log_card.bind("<Leave>", _sb_leave)
 
         for tag, color in LOG_TAGS.items():
             self.log_text.tag_configure(tag, foreground=color)
@@ -2806,8 +2841,11 @@ class App(tk.Tk):
 
         tv_vsb = ttk.Scrollbar(tv_wrap, orient="vertical",
                                 command=self._sales_results_tree.yview)
-        tv_vsb.pack(side="right", fill="y")
         self._sales_results_tree.configure(yscrollcommand=tv_vsb.set)
+        def _tvsb2_enter(e): tv_vsb.pack(side="right", fill="y")
+        def _tvsb2_leave(e): tv_vsb.pack_forget()
+        tv_wrap.bind("<Enter>", _tvsb2_enter)
+        tv_wrap.bind("<Leave>", _tvsb2_leave)
 
         btn_row = tk.Frame(gc, bg=C["bg2"])
         btn_row.pack(fill="x", padx=8, pady=(0, 8))
@@ -2857,7 +2895,7 @@ class App(tk.Tk):
             return
         p = Path(sel[0])   # iid = path string
         if p.exists():
-            os.startfile(str(p))
+            open_file(str(p))
         else:
             messagebox.showwarning("Không tìm thấy", f"File đã bị xóa:\n{p}")
 
@@ -2868,7 +2906,7 @@ class App(tk.Tk):
         else:
             folder = Path(self.var_output_dir.get() or str(config.OUTPUT_DIR))
         folder.mkdir(parents=True, exist_ok=True)
-        os.startfile(str(folder))
+        open_file(str(folder))
 
     # ── Bottom ────────────────────────────────────────────────────────────
 
@@ -3155,8 +3193,11 @@ class App(tk.Tk):
         )
         self.cookie_text.pack(side="left", fill="both", expand=True)
         ck_sb = tk.Scrollbar(ta_frame, command=self.cookie_text.yview, bg=C["bg3"])
-        ck_sb.pack(side="right", fill="y")
         self.cookie_text.configure(yscrollcommand=ck_sb.set)
+        def _cksb2_enter(e): ck_sb.pack(side="right", fill="y")
+        def _cksb2_leave(e): ck_sb.pack_forget()
+        ta_frame.bind("<Enter>", _cksb2_enter)
+        ta_frame.bind("<Leave>", _cksb2_leave)
 
         ck_btn_row = tk.Frame(content, bg=C["bg2"])
         ck_btn_row.pack(fill="x", padx=10, pady=(2, 8))
@@ -3185,7 +3226,6 @@ class App(tk.Tk):
         frm = tk.Frame(pop, bg=C["bg"])
         frm.pack(fill="both", expand=True, padx=10, pady=(10, 0))
         sb = tk.Scrollbar(frm, bg=C["bg3"])
-        sb.pack(side="right", fill="y")
         txt = tk.Text(
             frm, bg=C["inputbg"], fg=C["text"], font=FONT_MONO,
             wrap="word", relief="flat", insertbackground=C["text"],
@@ -3196,6 +3236,10 @@ class App(tk.Tk):
         )
         txt.pack(side="left", fill="both", expand=True)
         sb.configure(command=txt.yview)
+        def _psb_enter(e): sb.pack(side="right", fill="y")
+        def _psb_leave(e): sb.pack_forget()
+        frm.bind("<Enter>", _psb_enter)
+        frm.bind("<Leave>", _psb_leave)
         content = get_fn()
         txt.insert("1.0", content)
         txt.focus_set()
@@ -3304,7 +3348,7 @@ class App(tk.Tk):
             return
         try:
             if hasattr(os, "startfile"):
-                os.startfile(str(p))
+                open_file(str(p))
             elif sys.platform == "darwin":
                 subprocess.Popen(["open", str(p)])
             else:
@@ -3681,8 +3725,13 @@ class App(tk.Tk):
             )
             ta.pack(side="left", fill="both", expand=True)
             vsb = tk.Scrollbar(ta_frame, command=ta.yview, bg=C["bg3"])
-            vsb.pack(side="right", fill="y")
             ta.configure(yscrollcommand=vsb.set)
+            def _make_hover(s, f):
+                def _enter(e): s.pack(side="right", fill="y")
+                def _leave(e): s.pack_forget()
+                f.bind("<Enter>", _enter)
+                f.bind("<Leave>", _leave)
+            _make_hover(vsb, ta_frame)
             ta.insert("1.0", config.get_prompt(key))
             prompt_tabs[key] = ta
 
@@ -3846,11 +3895,11 @@ class App(tk.Tk):
     def _open_output(self):
         p = self.var_output_dir.get() or str(config.OUTPUT_DIR)
         Path(p).mkdir(parents=True, exist_ok=True)
-        os.startfile(p)
+        open_file(p)
 
     def _open_last(self):
         if self._last_output and Path(self._last_output).exists():
-            os.startfile(self._last_output)
+            open_file(self._last_output)
         else:
             self._open_output()
 
@@ -3892,11 +3941,14 @@ class App(tk.Tk):
                   foreground=[("selected", "white")])
 
         vsb_t = tk.Scrollbar(tree_frame, orient="vertical", bg=C["bg3"])
-        vsb_t.pack(side="right", fill="y")
         ftree = ttk.Treeview(tree_frame, show="tree", selectmode="browse",
                              style="FE.Treeview", yscrollcommand=vsb_t.set, width=22)
         ftree.pack(side="left", fill="both", expand=True)
         vsb_t.config(command=ftree.yview)
+        def _tsb_enter(e): vsb_t.pack(side="right", fill="y")
+        def _tsb_leave(e): vsb_t.pack_forget()
+        tree_frame.bind("<Enter>", _tsb_enter)
+        tree_frame.bind("<Leave>", _tsb_leave)
 
         # Populate tree with relevant project files
         roots = [
@@ -3950,9 +4002,7 @@ class App(tk.Tk):
         ed_frame = tk.Frame(right, bg=C["bg"])
         ed_frame.pack(fill="both", expand=True)
         ed_vsb = tk.Scrollbar(ed_frame, orient="vertical", bg=C["bg3"])
-        ed_vsb.pack(side="right", fill="y")
         ed_hsb = tk.Scrollbar(ed_frame, orient="horizontal", bg=C["bg3"])
-        ed_hsb.pack(side="bottom", fill="x")
         editor = tk.Text(
             ed_frame,
             bg=C["inputbg"], fg=C["text"],
@@ -3966,6 +4016,14 @@ class App(tk.Tk):
         editor.pack(side="left", fill="both", expand=True)
         ed_vsb.config(command=editor.yview)
         ed_hsb.config(command=editor.xview)
+        def _edsb_enter(e):
+            ed_vsb.pack(side="right", fill="y")
+            ed_hsb.pack(side="bottom", fill="x")
+        def _edsb_leave(e):
+            ed_vsb.pack_forget()
+            ed_hsb.pack_forget()
+        ed_frame.bind("<Enter>", _edsb_enter)
+        ed_frame.bind("<Leave>", _edsb_leave)
 
         _current_path: list[Optional[Path]] = [None]
         lbl_status = tk.Label(right, text="", bg=C["bg"], fg=C["text2"],
@@ -4142,7 +4200,7 @@ class App(tk.Tk):
         if 0 <= self._gallery_idx < len(self._gallery_items):
             p = self._gallery_items[self._gallery_idx]["path"]
             if p.exists():
-                os.startfile(str(p))
+                open_file(str(p))
 
     def _gallery_delete(self):
         if not self._gallery_items or self._gallery_idx < 0:
@@ -4180,7 +4238,7 @@ class App(tk.Tk):
                 self._last_output = str(result)
                 self.after(0, lambda: self.btn_open.config(state="normal"))
                 self._log("SUCCESS", f"✓ Ghép xong: {result.name} ({result.stat().st_size // 1_048_576} MB)")
-                self.after(0, lambda: os.startfile(str(result.parent)))
+                self.after(0, lambda: open_file(str(result.parent)))
             else:
                 self._log("ERROR", "Ghép thất bại")
         threading.Thread(target=_do, daemon=True).start()
@@ -4298,8 +4356,11 @@ class App(tk.Tk):
         self.batch_tree.pack(side="left", fill="both", expand=True)
 
         tv_vsb = ttk.Scrollbar(tv_wrap, orient="vertical", command=self.batch_tree.yview)
-        tv_vsb.pack(side="right", fill="y")
         self.batch_tree.configure(yscrollcommand=tv_vsb.set)
+        def _btsb_enter(e): tv_vsb.pack(side="right", fill="y")
+        def _btsb_leave(e): tv_vsb.pack_forget()
+        tv_wrap.bind("<Enter>", _btsb_enter)
+        tv_wrap.bind("<Leave>", _btsb_leave)
 
         # Status color tags
         self.batch_tree.tag_configure("done",    foreground=C["green"])

@@ -1817,12 +1817,12 @@ class GrokAgent(BaseAgent):
         if not valid:
             return False
 
-        # Cách 1: Dùng file input ẩn (accept="image/*")
-        file_input = await self.page.query_selector(_SEL["file_input"])
-        if file_input:
+        # Cách 1: Dùng file input ẩn (thử tất cả file_inputs tìm được)
+        file_inputs = await self.page.query_selector_all(_SEL["file_input"])
+        for fi in file_inputs:
             try:
-                await file_input.set_input_files(valid)
-                await asyncio.sleep(2)
+                await fi.set_input_files(valid)
+                await asyncio.sleep(1.5)
                 return True
             except Exception:
                 pass
@@ -1832,13 +1832,22 @@ class GrokAgent(BaseAgent):
         if upload_btn:
             try:
                 async with self.page.expect_file_chooser(timeout=8000) as fc_info:
-                    await upload_btn.click()
+                    await upload_btn.click(force=True)
                 fc = await fc_info.value
                 await fc.set_files(valid)
                 await asyncio.sleep(2)
                 return True
             except Exception as e:
-                self.logger.warning(f"  Upload button loi: {e}")
+                self.logger.warning(f"  Upload click loi: {e} - Thu JS click...")
+                try:
+                    async with self.page.expect_file_chooser(timeout=6000) as fc_info:
+                        await upload_btn.evaluate("el => el.click()")
+                    fc = await fc_info.value
+                    await fc.set_files(valid)
+                    await asyncio.sleep(2)
+                    return True
+                except Exception as e2:
+                    self.logger.warning(f"  Upload JS click loi: {e2}")
 
         return False
 

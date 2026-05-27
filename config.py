@@ -361,8 +361,8 @@ GROK_IMAGINE_SELECTORS = {
     "dur_10s":      "10s",
     "dur_6s":       "6s",
     "submit":       "button[aria-label='Submit'][type='submit']",
-    "upload_btn":   "button[aria-label='Upload']",
-    "file_input":   "input[type='file'][accept='image/*']",
+    "upload_btn":   "button[aria-label*='Upload' i], button[aria-label*='Attach' i], [data-testid*='attach' i], [data-testid*='upload' i], button[title*='Attach' i], button[title*='Upload' i], button:has-text('Upload'), button:has-text('Attach')",
+    "file_input":   "input[type='file']",
     "save_btn":     "button[aria-label='Save']",
     "is_loading":   "[aria-label='Stop'], .animate-spin, [data-generating]",
     # Nút xóa ảnh đã upload (nhiều aria-label tuỳ version UI)
